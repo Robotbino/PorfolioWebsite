@@ -75,6 +75,36 @@ describe('ContactFormComponent', () => {
     expect(host.querySelector('#contact-email-error')).toBeNull();
   });
 
+  it('checks a field when its edit is finished', () => {
+    fill({ email: 'thandi@example' });
+    expect(host.querySelector('#contact-email-error')).toBeNull();
+
+    control('email').dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(host.querySelector('#contact-email-error')).not.toBeNull();
+  });
+
+  it('shows the space left only near the message limit', () => {
+    fill({ message: 'x'.repeat(4000) });
+    fixture.detectChanges();
+    expect(host.querySelector('.field-count')).toBeNull();
+
+    fill({ message: 'x'.repeat(4900) });
+    fixture.detectChanges();
+    expect(host.querySelector('.field-count')?.textContent).toContain('100 characters left');
+  });
+
+  it('offers a fresh form after a message is sent', async () => {
+    fill(valid);
+    await submit();
+    host.querySelector<HTMLButtonElement>('.form-again')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(control('message').value).toBe('');
+    expect(document.activeElement).toBe(control('name'));
+  });
+
   for (const [reason, respond] of [
     ['the server refuses it', () => Promise.resolve(new Response(null, { status: 404 }))],
     ['the network fails', () => Promise.reject(new TypeError('offline'))],

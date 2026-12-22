@@ -2,6 +2,7 @@
   <div class="form-sent" #confirmation tabindex="-1">
     <p class="form-sent-title">Message sent.</p>
     <p>Thank you for getting in touch. I&rsquo;ll reply to the email address you gave.</p>
+    <button class="form-again" type="button" (click)="writeAnother()">Send another message</button>
   </div>
 } @else {
   <!-- novalidate: the errors are written beside the fields instead of in the
@@ -12,22 +13,23 @@
 
     <div class="field">
       <label class="field-label" for="contact-name">Name</label>
-      <input class="field-input" id="contact-name" name="name" type="text" autocomplete="name"
-        maxlength="100" required [attr.aria-invalid]="errors().name ? true : null"
+      <input class="field-input" #nameInput id="contact-name" name="name" type="text"
+        autocomplete="name" autocapitalize="words" maxlength="100" required [attr.aria-invalid]="errors().name ? true : null"
         [attr.aria-describedby]="errors().name ? 'contact-name-error' : null"
-        (input)="clearError('name')" />
+        (input)="clearError('name')" (change)="check('name', $event)" />
       @if (errors().name; as error) {
         <p class="field-error" id="contact-name-error">{{ error }}</p>
       }
     </div>
 
-    <!-- Must be named "email": Netlify sets the notification's Reply-To from it. -->
+    <!-- Must be named "email": Netlify sets the notification's Reply-To from it.
+         The pattern asks for a dot after the @, which type="email" doesn't. -->
     <div class="field">
       <label class="field-label" for="contact-email">Your email</label>
       <input class="field-input" id="contact-email" name="email" type="email" autocomplete="email"
-        maxlength="254" required [attr.aria-invalid]="errors().email ? true : null"
+        maxlength="254" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" required [attr.aria-invalid]="errors().email ? true : null"
         [attr.aria-describedby]="errors().email ? 'contact-email-error' : null"
-        (input)="clearError('email')" />
+        (input)="clearError('email')" (change)="check('email', $event)" />
       @if (errors().email; as error) {
         <p class="field-error" id="contact-email-error">{{ error }}</p>
       }
@@ -35,12 +37,15 @@
 
     <div class="field">
       <label class="field-label" for="contact-message">Message</label>
-      <textarea class="field-input" id="contact-message" name="message" rows="3" maxlength="5000"
-        required [attr.aria-invalid]="errors().message ? true : null"
-        [attr.aria-describedby]="errors().message ? 'contact-message-error' : null"
-        (input)="clearError('message')"></textarea>
+      <textarea class="field-input" id="contact-message" name="message" rows="4"
+        [attr.maxlength]="maxMessage" required [attr.aria-invalid]="errors().message ? true : null"
+        [attr.aria-describedby]="errors().message ? 'contact-message-error' : charactersLeft() !== null ? 'contact-message-count' : null"
+        (input)="clearError('message'); countMessage($event)" (change)="check('message', $event)"></textarea>
       @if (errors().message; as error) {
         <p class="field-error" id="contact-message-error">{{ error }}</p>
+      }
+      @if (charactersLeft() !== null) {
+        <p class="field-count" id="contact-message-count">{{ charactersLeft() }} characters left</p>
       }
     </div>
 
