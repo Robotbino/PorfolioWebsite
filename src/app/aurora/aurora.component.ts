@@ -134,6 +134,25 @@ void main() {
 }
 `;
 
+/**
+ * Buffer pixels per CSS pixel. The shader runs a noise function for every
+ * pixel of the window on every frame, and the picture is a gradient with no
+ * detail finer than hundreds of pixels, so half the resolution each way looks
+ * the same stretched back up and costs a quarter as much.
+ */
+const RENDER_SCALE = 0.5;
+const FADE_IN_MS = 600;
+
+/** No edges to antialias and nothing to depth-test: each would only cost memory and fill. */
+const CONTEXT_ATTRIBUTES: WebGLContextAttributes = {
+  alpha: true,
+  premultipliedAlpha: true,
+  antialias: false,
+  depth: false,
+  stencil: false,
+  powerPreference: 'low-power',
+};
+
 let auroraFallbackId = 0;
 
 @Component({
@@ -179,6 +198,8 @@ export class AuroraComponent implements AfterViewInit, OnChanges, OnDestroy {
   // flip pushing new uniforms, a resize clearing it) calls this to paint the one
   // static frame again. Null whenever the rAF is driving.
   private renderStatic: (() => void) | null = null;
+  private startFrame = 0;
+  private startTimer: ReturnType<typeof setTimeout> | undefined;
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['colorStops']) {
@@ -214,12 +235,30 @@ export class AuroraComponent implements AfterViewInit, OnChanges, OnDestroy {
       return;
     }
 
-    const ctn = this.containerRef.nativeElement;
+    // Opening a WebGL context waits on the GPU process, for a second or more on
+    // a slow phone or laptop. A timer set inside a frame runs once that frame
+    // has painted, so the hero's text never waits for its backdrop.
+    this.startFrame = requestAnimationFrame(() => {
+      this.startTimer = setTimeout(() => this.startWebgl());
+    });
+  }
 
+  private startWebgl(): void {
+    const ctn = this.containerRef.nativeElement;
+    const canvas = document.createElement('canvas');
+    // OGL's Renderer throws on a null context, so probe first; asking again
+    // returns this same context.
+    if (!canvas.getContext('webgl2', CONTEXT_ATTRIBUTES)) {
+      this.initCssFallback();
+      return;
+    }
     const renderer = new Renderer({
+      canvas,
       alpha: true,
       premultipliedAlpha: true,
-      antialias: true,
+      antialias: false,
+      depth: false,
+      dpr: RENDER_SCALE,
     });
     const gl = renderer.gl;
     this.glContext = gl;
@@ -233,7 +272,7 @@ export class AuroraComponent implements AfterViewInit, OnChanges, OnDestroy {
       const height = ctn.offsetHeight;
       renderer.setSize(width, height);
       if (this.program) {
-        this.program.uniforms['uResolution'].value = [width, height];
+        this.program.uniforms['uResolution'].value = [gl.canvas.width, gl.canvas.height];
       }
       // Resizing reallocates (and clears) the drawing buffer. With the rAF
       // running the next tick redraws anyway; under reduced motion this is the
@@ -262,7 +301,7 @@ export class AuroraComponent implements AfterViewInit, OnChanges, OnDestroy {
         uTime: { value: 0 },
         uAmplitude: { value: this.amplitude },
         uColorStops: { value: this.colorStopsVec },
-        uResolution: { value: [ctn.offsetWidth, ctn.offsetHeight] },
+        uResolution: { value: [1, 1] },
         uBlend: { value: this.blend },
         uLift: { value: this.lift },
       },
@@ -287,6 +326,8 @@ export class AuroraComponent implements AfterViewInit, OnChanges, OnDestroy {
       resize(); // sizes the buffer, then paints via renderStatic
       return;
     }
+
+    canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_IN_MS, easing: 'ease-out' });
 
     // Only time advances per frame now; palette/amplitude/blend are pushed by
     // ngOnChanges on a theme flip, so there is no per-frame Color allocation.
@@ -427,6 +468,8 @@ export class AuroraComponent implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    cancelAnimationFrame(this.startFrame);
+    clearTimeout(this.startTimer);
     this.fallbackAnimations.forEach((a) => a.cancel());
     this.unsub?.();
     if (this.resizeHandler) {

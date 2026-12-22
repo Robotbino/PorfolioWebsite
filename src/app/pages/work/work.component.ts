@@ -13,6 +13,7 @@ import {
   untracked,
 } from '@angular/core';
 import { FramePulseService } from '../../core/frame-pulse.service';
+import { InViewportService } from '../../core/in-viewport.service';
 import { MotionSettingsService } from '../../core/motion-settings.service';
 import { NavTransitionService } from '../../core/nav-transition.service';
 import { cardOffset, easeToward, smoothingK } from '../../motion.math';
@@ -70,6 +71,7 @@ export class WorkComponent implements AfterViewInit, OnDestroy {
   private pulse = inject(FramePulseService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private motion = inject(MotionSettingsService);
+  private inView = inject(InViewportService);
   private navTransition = inject(NavTransitionService);
   private zone = inject(NgZone);
 
@@ -123,6 +125,7 @@ export class WorkComponent implements AfterViewInit, OnDestroy {
   private resizeRelease: (() => void) | null = null;
   private trackListenersRelease: (() => void) | null = null;
   private viewReady = false;
+  private loopReleases: (() => void)[] = [];
 
   // Hover and keyboard focus only set targets; tick() eases each card toward
   // them, so the loop stays the one thing that moves a card.
@@ -182,6 +185,24 @@ export class WorkComponent implements AfterViewInit, OnDestroy {
     // and the first live frames are already final.
     this.teleportRelease = this.navTransition.onTeleport(() => this.snapToTarget());
     this.listenForResize();
+    this.pauseLoopsOffScreen();
+  }
+
+  /**
+   * The twinkling bullets and the hint's arrow loop for as long as the page is
+   * open, and Work is off screen for most of that. The stylesheets pause them
+   * under this class; until an observer reports, they simply run.
+   */
+  private pauseLoopsOffScreen(): void {
+    this.host.nativeElement
+      .querySelectorAll('.role-points, .showcase-hint')
+      .forEach((el) =>
+        this.loopReleases.push(
+          this.inView.observe(el, { threshold: 0 }, (visible) =>
+            el.classList.toggle('is-offscreen', !visible),
+          ),
+        ),
+      );
   }
 
   /**
@@ -505,5 +526,6 @@ export class WorkComponent implements AfterViewInit, OnDestroy {
     this.teleportRelease?.();
     this.resizeRelease?.();
     this.trackListenersRelease?.();
+    this.loopReleases.forEach((release) => release());
   }
 }

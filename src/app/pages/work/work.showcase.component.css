@@ -292,6 +292,10 @@
   animation: hintNudge 1.6s var(--ease-out-quart) infinite;
 }
 
+.showcase-hint.is-offscreen .showcase-hint-arrow {
+  animation-play-state: paused;
+}
+
 @keyframes hintNudge {
   0%, 100% { transform: translateX(0); opacity: 0.6; }
   50%      { transform: translateX(4px); opacity: 1; }

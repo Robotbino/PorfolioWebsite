@@ -148,6 +148,11 @@
   transition: transform var(--transition-base), box-shadow var(--transition-base);
 }
 
+/* Set by WorkComponent: a loop nobody can see still costs every frame. */
+.role-points.is-offscreen li::before {
+  animation-play-state: paused;
+}
+
 .role-points li:nth-child(2)::before { animation-delay: 0.7s; }
 .role-points li:nth-child(3)::before { animation-delay: 1.4s; }
 .role-points li:nth-child(4)::before { animation-delay: 2.1s; }

@@ -2,7 +2,8 @@
 already loaded by the time the crossfade reaches it. Only the one on show is
 exposed to assistive tech; the rest are hidden, not just transparent. -->
 @for (shot of screenshots(); track shot; let i = $index) {
-  <img class="shot" [class.is-active]="i === active()" [src]="src(shot)" [alt]="alt(shot)"
+  <img class="shot" [class.is-active]="i === active()" [attr.sizes]="shot.copies ? slotSizes : null"
+    [attr.srcset]="srcset(shot)" [src]="src(shot)" [alt]="alt(shot)"
     [attr.aria-hidden]="i === active() ? null : 'true'" [attr.width]="shot.width"
     [attr.height]="shot.height" [style.object-position]="shot.position" loading="lazy"
     decoding="async">

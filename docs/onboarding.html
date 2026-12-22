@@ -1264,6 +1264,7 @@ netlify.toml                <span class="a">← prod build + SPA redirect</span>
   demoHref: <span class="c-str">'https://my-new-project.netlify.app/'</span>, <span class="c-cmt">// optional — renders a "Live Demo" link</span>
   screenshots: [                  <span class="c-cmt">// at least one; the first is the cover</span>
     {
+      <span class="c-cmt">// optional: copies: [960, 1280] once my-project-960.webp and -1280.webp sit beside it</span>
       dark:   <span class="c-str">'/assets/my-project.webp'</span>,  <span class="c-cmt">// shown in dark mode</span>
       light:  <span class="c-str">'/assets/my-project.webp'</span>, <span class="c-cmt">// shown in light mode</span>
       width:  <span class="c-num">1920</span>,             <span class="c-cmt">// intrinsic px — REQUIRED; rendered as the &lt;img&gt; width/height</span>

@@ -172,15 +172,42 @@ describe('AuroraComponent — reduced motion', () => {
     (aurora as any).containerRef = new ElementRef(container);
     aurora.colorStops = DARK;
 
-    try {
-      aurora.ngAfterViewInit();
-    } catch {
-      // A headless runner without a WebGL context can't build the shader. The
-      // assertion below still holds and is the point: whether or not the context
-      // came up, the frame loop was never joined.
-    }
+    // Whether or not this browser has WebGL, the frame loop is never joined.
+    (aurora as any).startWebgl();
     expect(ticks).toBe(0);
     expect((aurora as any).unsub).toBeNull();
     aurora.ngOnDestroy();
+  });
+
+  it('falls back to the CSS blobs when there is no WebGL', () => {
+    fakeMedia(false);
+    spyOn(HTMLCanvasElement.prototype, 'getContext').and.returnValue(null);
+    const aurora = makeAurora({ onTick: () => () => {} });
+    const container = document.createElement('div');
+    (aurora as any).containerRef = new ElementRef(container);
+    aurora.colorStops = DARK;
+    (aurora as any).startWebgl();
+
+    expect(container.querySelectorAll('div').length).toBe(3);
+    expect(container.querySelector('canvas')).toBeNull();
+  });
+
+  it('leaves the first frame to the page, and never starts once destroyed', async () => {
+    fakeMedia(false);
+    const getContext = spyOn(HTMLCanvasElement.prototype, 'getContext').and.returnValue(null);
+    let frame!: FrameRequestCallback;
+    spyOn(window, 'requestAnimationFrame').and.callFake((cb) => {
+      frame = cb;
+      return 1;
+    });
+    const aurora = makeAurora({ onTick: () => () => {} });
+    (aurora as any).containerRef = new ElementRef(document.createElement('div'));
+    aurora.ngAfterViewInit();
+    frame(0);
+    expect(getContext).not.toHaveBeenCalled();
+
+    aurora.ngOnDestroy();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(getContext).not.toHaveBeenCalled();
   });
 });

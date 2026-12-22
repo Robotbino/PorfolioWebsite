@@ -49,6 +49,18 @@ describe('ProjectScreenshotsComponent', () => {
     return fixture;
   }
 
+  it('offers the narrower copies only where a screenshot has them', () => {
+    const fixture = build([{ ...shot('Store'), copies: [960, 1280] }, shot('Checkout')]);
+    const [withCopies, without] = images(fixture);
+
+    expect(withCopies.getAttribute('srcset')).toBe(
+      '/assets/Store-960.webp 960w, /assets/Store-1280.webp 1280w, /assets/Store.webp 1600w',
+    );
+    expect(withCopies.getAttribute('sizes')).toContain('100vw');
+    expect(without.hasAttribute('srcset')).toBeFalse();
+    expect(without.hasAttribute('sizes')).toBeFalse();
+  });
+
   const images = (f: ComponentFixture<unknown>) =>
     Array.from(f.nativeElement.querySelectorAll('img.shot')) as HTMLImageElement[];
   const buttons = (f: ComponentFixture<unknown>) =>

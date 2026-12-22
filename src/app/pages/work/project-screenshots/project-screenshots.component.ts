@@ -34,6 +34,13 @@ import { ProjectImage } from '../work-data';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectScreenshotsComponent implements OnInit, OnDestroy {
+  /**
+   * How wide the screenshot is drawn, not how wide its box is. Side by side
+   * with the text the box is tall and `object-fit: cover` fills its height, so
+   * a 16:9 screenshot is drawn about 1100px wide and cropped to under 500.
+   */
+  readonly slotSizes = '(max-width: 768px) 100vw, 1100px';
+
   private theme = inject(ThemeService);
   private motion = inject(MotionSettingsService);
   private inView = inject(InViewportService);
@@ -69,6 +76,16 @@ export class ProjectScreenshotsComponent implements OnInit, OnDestroy {
 
   src(shot: ProjectImage): string {
     return this.theme.themeAsset(shot.dark, shot.light);
+  }
+
+  /** The narrower copies and the original, or null when the shot has no copies. */
+  srcset(shot: ProjectImage): string | null {
+    if (!shot.copies) {
+      return null;
+    }
+    const original = this.src(shot);
+    const copies = shot.copies.map((w) => `${original.replace(/\.webp$/, `-${w}.webp`)} ${w}w`);
+    return [...copies, `${original} ${shot.width}w`].join(', ');
   }
 
   alt(shot: ProjectImage): string {

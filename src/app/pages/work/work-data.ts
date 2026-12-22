@@ -20,6 +20,11 @@ export interface ProjectImage {
    */
   readonly width: number;
   readonly height: number;
+  /**
+   * Widths of the narrower copies saved beside the original as
+   * `<name>-<width>.webp`, for both themes. Left out, only the original is used.
+   */
+  readonly copies?: readonly number[];
   readonly alt: {
     readonly dark: string;
     readonly light: string;
@@ -37,6 +42,8 @@ export interface ProjectImage {
    */
   readonly position?: string;
 }
+
+const SCREENSHOT_COPIES = [960, 1280] as const;
 
 export interface Project {
   readonly title: string;
@@ -137,6 +144,7 @@ export const PROJECTS: readonly Project[] = [
         light: '/assets/codepairs-board.webp',
         width: 1920,
         height: 1080,
+        copies: SCREENSHOT_COPIES,
         alt: {
           dark: 'A Hard game in progress: matched pairs in their own colours with green tick stickers, a wrong pair with red shadows and cross stickers, and the face-down cards dimmed while the board is locked',
           light:
@@ -149,6 +157,7 @@ export const PROJECTS: readonly Project[] = [
         light: '/assets/codepairs-results.webp',
         width: 1920,
         height: 1080,
+        copies: SCREENSHOT_COPIES,
         alt: {
           dark: 'Win screen with a yellow S rank stamp, a score of 1101 in 14.83 seconds at 100% accuracy, and a New best sticker',
           light:
@@ -161,6 +170,7 @@ export const PROJECTS: readonly Project[] = [
         light: '/assets/codepairs-home.webp',
         width: 1920,
         height: 1080,
+        copies: SCREENSHOT_COPIES,
         alt: {
           dark: 'Home screen: the CODE PAIRS title on a tilted pink slab, a yellow Play button and a high-score table for Easy, Medium and Hard',
           light:
@@ -173,6 +183,7 @@ export const PROJECTS: readonly Project[] = [
         light: '/assets/codepairs-levels.webp',
         width: 1920,
         height: 1080,
+        copies: SCREENSHOT_COPIES,
         alt: {
           dark: 'Difficulty picker with mint Easy, sky-blue Medium and pink Hard tiles, each showing its grid size, pairs and lives',
           light:
@@ -199,6 +210,7 @@ export const PROJECTS: readonly Project[] = [
         light: '/assets/employee-manager-table-dark.webp',
         width: 1920,
         height: 888,
+        copies: SCREENSHOT_COPIES,
         alt: {
           dark: 'Employee Management System in dark mode: the employee table with names, job titles, emails, phone numbers and employee codes',
           light:
@@ -212,6 +224,7 @@ export const PROJECTS: readonly Project[] = [
         light: '/assets/employee-manager-table-light.webp',
         width: 1920,
         height: 888,
+        copies: SCREENSHOT_COPIES,
         alt: {
           dark: 'Employee Management System in light mode: the same employee table',
           light: 'Employee Management System in light mode: the same employee table',
@@ -237,6 +250,7 @@ export const PROJECTS: readonly Project[] = [
         light: '/assets/gamestore-details.webp',
         width: 1920,
         height: 1080,
+        copies: SCREENSHOT_COPIES,
         alt: {
           dark: "Game Store details page for Marvel's Spider-Man Remastered, with full-bleed hero art, genre chips, a star rating and Add to Cart",
           light:
@@ -249,6 +263,7 @@ export const PROJECTS: readonly Project[] = [
         light: '/assets/gamestore-home.webp',
         width: 1920,
         height: 1080,
+        copies: SCREENSHOT_COPIES,
         alt: {
           dark: 'Game Store home page with The Witcher 3 in the featured hero above a row of game cards',
           light:
@@ -261,6 +276,7 @@ export const PROJECTS: readonly Project[] = [
         light: '/assets/gamestore-wishlist.webp',
         width: 1920,
         height: 1080,
+        copies: SCREENSHOT_COPIES,
         alt: {
           dark: 'Game Store wishlist with four saved games, each card carrying a filled heart',
           light: 'Game Store wishlist with four saved games, each card carrying a filled heart',
@@ -272,6 +288,7 @@ export const PROJECTS: readonly Project[] = [
         light: '/assets/gamestore-checkout.webp',
         width: 1920,
         height: 1080,
+        copies: SCREENSHOT_COPIES,
         alt: {
           dark: 'Game Store checkout on the payment step, with card, Stripe and Payflex options and a live card preview',
           light:
@@ -296,6 +313,7 @@ export const PROJECTS: readonly Project[] = [
         light: '/assets/portfolio_light_mode.webp',
         width: 1726,
         height: 873,
+        copies: SCREENSHOT_COPIES,
         alt: {
           dark: 'Portfolio website in dark mode',
           light: 'Portfolio website in light mode',
