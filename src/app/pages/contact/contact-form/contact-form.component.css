@@ -1,0 +1,125 @@
+:host {
+  display: block;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.field-label {
+  display: block;
+  margin-bottom: var(--space-sm);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+/* Bordered in the muted text colour: --color-border-dark is under the 3:1 a
+   control's edge needs on the dark page. The scrim fill keeps typed text clear
+   of the star map. */
+.field-input {
+  display: block;
+  width: 100%;
+  padding: 0.75rem var(--space-md);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
+  color: var(--color-text-primary);
+  background: rgba(var(--scrim-rgb), 0.6);
+  border: 1px solid var(--color-text-muted);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--transition-base);
+}
+
+textarea.field-input {
+  resize: vertical;
+}
+
+.field-input:focus {
+  border-color: var(--color-accent-vivid);
+}
+
+.field-input[aria-invalid] {
+  border-color: var(--color-accent-vivid);
+  border-width: 2px;
+}
+
+.field-error {
+  margin-top: var(--space-sm);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.form-failed {
+  margin-top: var(--space-md);
+}
+
+.form-failed a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+
+/* Clipped, not display: none, which some bots check for. */
+.field-trap {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The hero's Download CV pill, one size down. */
+.form-send {
+  align-self: flex-start;
+  padding: 0.75rem var(--space-xl);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-background);
+  background: var(--color-accent-vivid);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-sm);
+  transition:
+    background-color var(--transition-base),
+    transform var(--transition-base);
+}
+
+.form-send:active {
+  transform: scale(0.97);
+}
+
+.form-send[aria-disabled] {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .form-send:not([aria-disabled]):hover {
+    background: var(--color-accent-vivid-hover);
+    transform: translateY(-2px);
+  }
+}
+
+.form-sent {
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-relaxed);
+  color: var(--color-text-secondary);
+}
+
+/* Focused by script so it is announced; it isn't a control. */
+.form-sent:focus {
+  outline: none;
+}
+
+.form-sent-title {
+  margin-bottom: var(--space-sm);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-primary);
+}

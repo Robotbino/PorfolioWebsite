@@ -1,0 +1,68 @@
+@if (state() === 'sent') {
+  <div class="form-sent" #confirmation tabindex="-1">
+    <p class="form-sent-title">Message sent.</p>
+    <p>Thank you for getting in touch. I&rsquo;ll reply to the email address you gave.</p>
+  </div>
+} @else {
+  <!-- novalidate: the errors are written beside the fields instead of in the
+       browser's own bubbles. -->
+  <form class="form" name="contact" method="POST" novalidate aria-label="Send me a message"
+    (submit)="send($event)">
+    <input type="hidden" name="form-name" value="contact" />
+
+    <div class="field">
+      <label class="field-label" for="contact-name">Name</label>
+      <input class="field-input" id="contact-name" name="name" type="text" autocomplete="name"
+        maxlength="100" required [attr.aria-invalid]="errors().name ? true : null"
+        [attr.aria-describedby]="errors().name ? 'contact-name-error' : null"
+        (input)="clearError('name')" />
+      @if (errors().name; as error) {
+        <p class="field-error" id="contact-name-error">{{ error }}</p>
+      }
+    </div>
+
+    <!-- Must be named "email": Netlify sets the notification's Reply-To from it. -->
+    <div class="field">
+      <label class="field-label" for="contact-email">Your email</label>
+      <input class="field-input" id="contact-email" name="email" type="email" autocomplete="email"
+        maxlength="254" required [attr.aria-invalid]="errors().email ? true : null"
+        [attr.aria-describedby]="errors().email ? 'contact-email-error' : null"
+        (input)="clearError('email')" />
+      @if (errors().email; as error) {
+        <p class="field-error" id="contact-email-error">{{ error }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="contact-message">Message</label>
+      <textarea class="field-input" id="contact-message" name="message" rows="3" maxlength="5000"
+        required [attr.aria-invalid]="errors().message ? true : null"
+        [attr.aria-describedby]="errors().message ? 'contact-message-error' : null"
+        (input)="clearError('message')"></textarea>
+      @if (errors().message; as error) {
+        <p class="field-error" id="contact-message-error">{{ error }}</p>
+      }
+    </div>
+
+    <!-- Spam trap: people never see this field, and Netlify discards any
+         submission that fills it in. -->
+    <div class="field-trap" aria-hidden="true">
+      <label for="contact-bot-field">Leave this field empty</label>
+      <input id="contact-bot-field" name="bot-field" type="text" tabindex="-1" autocomplete="off" />
+    </div>
+
+    <!-- aria-disabled, not disabled: a disabled button drops keyboard focus. -->
+    <button class="form-send" type="submit" [attr.aria-disabled]="state() === 'sending' ? true : null">
+      {{ state() === 'sending' ? 'Sending…' : 'Send message' }}
+    </button>
+  </form>
+}
+
+<div role="alert">
+  @if (state() === 'failed') {
+    <p class="field-error form-failed">
+      I couldn&rsquo;t confirm that your message was sent. Please try again, or email me at
+      <a href="mailto:HlongwanaBino@gmail.com">HlongwanaBino&#64;gmail.com</a>.
+    </p>
+  }
+</div>

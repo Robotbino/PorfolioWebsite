@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Contact form definition</title>
+  </head>
+  <body>
+    <!-- Netlify registers forms by scanning the deployed HTML, and never sees the
+         one Angular renders, so this page declares it. Nobody visits it: the
+         contact form posts here. A field missing from this copy is dropped from
+         the submission, so keep the names in step with contact-form.component.html.
+
+         It is separate from index.html because Netlify rewrites the page a form
+         sits in, and the Content-Security-Policy hashes index.html's inline script. -->
+    <form name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="contact" />
+      <input type="hidden" name="subject" />
+      <input type="text" name="name" />
+      <input type="email" name="email" />
+      <textarea name="message"></textarea>
+      <input type="text" name="bot-field" />
+    </form>
+  </body>
+</html>

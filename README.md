@@ -113,6 +113,7 @@ Karma runs headless via [karma.conf.js](karma.conf.js), so this works in CI and 
 - **Listening Dish** — A radio dish stands on the Contact colophon's rule in the bottom corner. It swings up from its stow on arrival, turns to listen wherever your mouse is, and surveys the sky over the page when left alone. Adapted from Hairline's Dish, drawn on the shared frame pulse only while it turns
 - **Horizontal Projects Showcase** — The Experience section pins and scrolls its project cards sideways on the same rAF pulse, with keyboard framing and a progress indicator
 - **Certification Spotlight** — Each certification opens full-size in a focus-trapped overlay with a verify link; on fine pointers a floating preview tethers to the cursor
+- **Contact Form** — Visitors can send a message without leaving the page. [Netlify Forms](https://docs.netlify.com/manage/forms/setup/) receives it, so there is no backend; a hidden field catches spam bots, and a failed send keeps the message and offers the email address
 - **Marquee Email** — The Contact finale features a large marquee email with one-click copy-to-clipboard, plus a colophon with a live SAST clock
 - **Theme Toggle** — Dark/light mode with system-preference detection, `localStorage` persistence, and a signals-based `ThemeService` the whole app reacts to
 - **No Theme Flash** — An inline pre-paint guard in `index.html` sets the theme class before Angular boots, mirroring `theme.decision.ts`
@@ -187,7 +188,7 @@ src/app/
 │   ├── work/                  # Experience timeline, role figure, Toolset orbit in perspective + horizontal showcase
 │   ├── about/
 │   ├── certifications/        # Spotlight overlay (certifications-data.ts, certifications.math.ts)
-│   └── contact/               # Marquee email, channels, colophon, the listening dish
+│   └── contact/               # Contact form, marquee email, channels, colophon, the listening dish
 ├── star-map/                  # WebGL star map (OGL): camera rig, scene, renderer, shaders
 ├── shared/
 │   ├── hairline/              # Hairline's vendored geometry, spring and palette (both figures)
@@ -203,7 +204,7 @@ src/
 ├── assets/                    # CV, portrait, project shots, certificate images, self-hosted fonts
 ├── index.html                 # Font preloads, pre-paint theme guard, JSON-LD
 └── styles.css                 # Design tokens, @font-face, global type scale
-public/                        # robots.txt, sitemap, manifest, icons, share card
+public/                        # robots.txt, sitemap, manifest, icons, share card, form definition for Netlify
 scripts/gen-headers.mjs        # Generates the CSP into the built _headers
 .github/workflows/ci.yml       # Lint, format, test, build on every push
 docs/
@@ -252,6 +253,9 @@ via [netlify.toml](netlify.toml):
 - Caching and security headers live in [netlify.toml](netlify.toml); the
   Content-Security-Policy is generated into `_headers` after each build, because
   it carries the hash of the pre-paint theme guard in `index.html`
+- The contact form needs **form detection** enabled under Forms in the Netlify dashboard, plus an email
+  notification for new submissions. Netlify reads the form's fields from
+  [public/\_\_forms.html](public/__forms.html), so a new field has to be added there too
 
 ---
 
