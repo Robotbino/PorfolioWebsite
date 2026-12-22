@@ -37,19 +37,22 @@
       }
       <ul class="role-points" role="list">
         <li>
-          Consolidated attachment-handling logic that had been copied across several
-          role-specific beans into one shared structure, cutting duplication by
-          around 60% and making the subsystem far easier to extend.
+          Consolidated duplicated document-handling features into one shared component,
+          reducing duplicate code by about 60% and cutting the time to support a new
+          user role from days to hours.
         </li>
         <li>
-          Tracked down and fixed a recurring class of silent form-submission failures in
-          multi-step JSF workflows, the kind where a user hits save and nothing
-          happens. It had been a top source of QA-reported defects.
+          Introduced batch submission, allowing staff to capture cases in groups rather
+          than individually, with validation that flags problems up front. This reduced
+          manual processing work by about 70%.
         </li>
         <li>
-          Restored correct task routing in the BPMN workflows by tracing assignment logic
-          across process definitions and role configurations, so the right work reached the
-          right people.
+          Found and fixed the root cause of a recurring class of silent failures on
+          multi-step forms, where submissions failed without showing the user an error.
+        </li>
+        <li>
+          Diagnosed and fixed case-assignment defects, then documented how case
+          assignment works so the whole team can diagnose similar issues.
         </li>
       </ul>
     </article>
