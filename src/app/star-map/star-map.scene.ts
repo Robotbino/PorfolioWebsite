@@ -23,6 +23,10 @@ import {
  */
 export interface StarMapScene {
   readonly view: Float32Array;
+  /** The field's own view: the same camera, but turned less by the visitor's hand. */
+  readonly fieldView: Float32Array;
+  /** Where the field bends around the cursor: x, y in CSS px, and strength 0…1. */
+  readonly bend: Float32Array;
   readonly proj: Float32Array;
   /** Tangent half-extents the field's u and v scale by (see fieldExtent). */
   readonly fieldExtent: Float32Array;
@@ -61,6 +65,8 @@ export const ENTRANCE_MS = Math.max(
 export function createScene(): StarMapScene {
   return {
     view: new Float32Array(16),
+    fieldView: new Float32Array(16),
+    bend: new Float32Array(3),
     proj: new Float32Array(16),
     fieldExtent: new Float32Array(2),
     fieldOpacity: 0,
@@ -84,7 +90,12 @@ export interface FigureFrame {
   drift: number;
   /** Time since the entrance began, in ms; Infinity when it was skipped. */
   sinceEntrance: number;
+  /** How lit each star is by the hover, 0…1. */
+  emphasis: ArrayLike<number>;
 }
+
+/** What a fully lit star gains: size, halo strength, and ink in the lines it holds. */
+const LIT = { size: 0.45, halo: 0.9, line: 1.6 } as const;
 
 /** Field fade-in at `since` ms into the entrance. */
 export function entranceFieldOpacity(since: number): number {
@@ -133,7 +144,8 @@ export function writeFigure(
     near[i] = nearness(star.depth);
     // Stars behind their figure's plane dim a little, to 0.8 at the deepest.
     const alpha = fade * (0.8 + 0.2 * near[i]);
-    const core = star.r * s * settle * sizeFactor(world[2], projected.w);
+    const lit = frame.emphasis[i];
+    const core = star.r * s * settle * sizeFactor(world[2], projected.w) * (1 + LIT.size * lit);
     haloColour(palette, star.temperature, halo);
 
     const o = i * STAR_STRIDE;
@@ -145,7 +157,7 @@ export function writeFigure(
     // The SVG halo is a circle four times the core's radius.
     stars[o + 3] = core * 4;
     stars[o + 4] = alpha;
-    stars[o + 5] = palette.haloAlpha * alpha;
+    stars[o + 5] = palette.haloAlpha * alpha * (1 + LIT.halo * lit);
     stars[o + 6] = halo[0] / 255;
     stars[o + 7] = halo[1] / 255;
     stars[o + 8] = halo[2] / 255;
@@ -158,8 +170,8 @@ export function writeFigure(
   scene.lineHalfWidth = halfWidth;
   const ink = palette.lineAlpha * ((0.5 * s) / halfWidth);
   const dim = 1 - 0.5 * frame.transit;
-  writeLinks(scene.links, 0, frame.fromLinks, ink * dim * (1 - frame.frac), frame.sinceEntrance);
-  writeLinks(scene.links, MAX_LINKS, frame.toLinks, ink * dim * frame.frac, frame.sinceEntrance);
+  writeLinks(scene.links, 0, frame.fromLinks, ink * dim * (1 - frame.frac), frame);
+  writeLinks(scene.links, MAX_LINKS, frame.toLinks, ink * dim * frame.frac, frame);
 }
 
 function writeLinks(
@@ -167,7 +179,7 @@ function writeLinks(
   firstSlot: number,
   links: readonly Link[],
   opacity: number,
-  sinceEntrance: number,
+  { sinceEntrance, emphasis }: FigureFrame,
 ): void {
   for (let k = 0; k < MAX_LINKS; k++) {
     const o = (firstSlot + k) * LINK_STRIDE;
@@ -182,8 +194,8 @@ function writeLinks(
         (sinceEntrance - ENTRANCE.linkDelayMs - k * ENTRANCE.linkStaggerMs) / ENTRANCE.linkDrawMs,
       ),
     );
-    const alphaA = opacity * depthFade(near[a]);
-    const alphaB = opacity * depthFade(near[b]);
+    const alphaA = Math.min(1, opacity * depthFade(near[a]) * (1 + LIT.line * emphasis[a]));
+    const alphaB = Math.min(1, opacity * depthFade(near[b]) * (1 + LIT.line * emphasis[b]));
     out[o] = screenX[a];
     out[o + 1] = screenY[a];
     out[o + 2] = screenX[a] + (screenX[b] - screenX[a]) * drawn;
@@ -191,6 +203,58 @@ function writeLinks(
     out[o + 4] = drawn > 0 ? alphaA : 0;
     out[o + 5] = drawn > 0 ? alphaA + (alphaB - alphaA) * drawn : 0;
   }
+}
+
+/** Room a star's label takes beside it, in CSS px. */
+const LABEL = { w: 170, h: 62 } as const;
+/** Below and to the right by preference, where a chart puts its names. */
+const LABEL_SIDES = [
+  { left: false, above: false },
+  { left: false, above: true },
+  { left: true, above: false },
+  { left: true, above: true },
+] as const;
+
+/** The side of star `i` whose label would cover the fewest stars and lines. */
+export function labelSide(
+  stars: Float32Array,
+  links: Float32Array,
+  i: number,
+): { readonly left: boolean; readonly above: boolean } {
+  const x = stars[i * STAR_STRIDE];
+  const y = stars[i * STAR_STRIDE + 1];
+  let best: (typeof LABEL_SIDES)[number] = LABEL_SIDES[0];
+  let bestCost = Infinity;
+  for (const side of LABEL_SIDES) {
+    const covers = (px: number, py: number): boolean => {
+      const dx = (px - x) * (side.left ? -1 : 1);
+      const dy = (py - y) * (side.above ? -1 : 1);
+      return dx > 8 && dx < LABEL.w && dy > 8 && dy < LABEL.h;
+    };
+    let cost = 0;
+    for (let k = 0; k < STAR_COUNT; k++) {
+      if (k !== i && covers(stars[k * STAR_STRIDE], stars[k * STAR_STRIDE + 1])) {
+        cost += 20;
+      }
+    }
+    for (let slot = 0; slot < LINK_SLOTS; slot++) {
+      const o = slot * LINK_STRIDE;
+      if (links[o + 4] <= 0 && links[o + 5] <= 0) {
+        continue;
+      }
+      // Sampled along its length: near enough for choosing a side.
+      for (let t = 0; t <= 1; t += 0.05) {
+        const px = links[o] + (links[o + 2] - links[o]) * t;
+        const py = links[o + 1] + (links[o + 3] - links[o + 1]) * t;
+        cost += covers(px, py) ? 1 : 0;
+      }
+    }
+    if (cost < bestCost) {
+      best = side;
+      bestCost = cost;
+    }
+  }
+  return best;
 }
 
 /** Links into the back of a figure fade to 0.6, a touch more than its stars. */

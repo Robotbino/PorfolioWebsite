@@ -106,7 +106,7 @@ Karma runs headless via [karma.conf.js](karma.conf.js), so this works in CI and 
 ## ✨ Features
 
 - **Looping Scroll** — The page scrolls through all five sections and wraps invisibly back to the top via a cloned seam, so the journey never ends
-- **3D Star Map** — A WebGL scene (via [OGL](https://github.com/oframe/ogl)) morphs between five real constellations as you scroll, each star set at a depth taken from its real distance (log-scaled), so the figure is exact at rest and comes apart in depth as the camera steps aside between destinations; an SVG drawing takes over without WebGL
+- **3D Star Map** — A WebGL scene (via [OGL](https://github.com/oframe/ogl)) morphs between five real constellations as you scroll, each star set at a depth taken from its real distance (log-scaled), so the figure is exact at rest and comes apart in depth as the camera steps aside between destinations; drag the constellation to turn it, rest on a star for its real name and distance, or move the cursor to bring fainter stars into view; an SVG drawing takes over without WebGL
 - **WebGL Aurora** — A GLSL simplex-noise shader (via [OGL](https://github.com/oframe/ogl)) renders a living aurora behind every section; coarse-pointer devices get an animated CSS-gradient fallback instead of a shader
 - **Single Frame Loop** — One shared `requestAnimationFrame` pulse runs outside Angular's zone and drives every animation, keeping change detection off the hot path
 - **Role Figure** — Under the SITA positions, three photographic plates stand on a ledge ruled up to the current month, one plate per position. Left alone it plays a lap, lifting each plate in turn and lighting its line; hovering a position lifts that plate instead. Designed with [Hairline](https://hairline.lucasmarkes.com), drawn as static SVG and moved by CSS alone
@@ -239,6 +239,7 @@ rejected, because the trail is the point.
 | [0015](docs/adr/0015-toolset-orbit-in-perspective.md)       | Toolset orbit in perspective                                  | accepted                     |
 | [0016](docs/adr/0016-experience-role-figure.md)             | A Hairline figure under the SITA positions                    | accepted                     |
 | [0017](docs/adr/0017-contact-listening-dish.md)             | A listening dish in the Contact corner                        | accepted                     |
+| [0018](docs/adr/0018-star-map-by-hand.md)                   | The star map answers the hand                                 | accepted                     |
 
 ---
 

@@ -38,6 +38,9 @@
   min-height: 100svh;
   display: flex;
   overflow: hidden;
+  /* A sideways drag here turns the constellation (StarMapPointer); the browser
+     keeps vertical scrolling and pinch zoom. */
+  touch-action: pan-y pinch-zoom;
 }
 
 .hero-frame {

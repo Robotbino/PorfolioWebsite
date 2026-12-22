@@ -19,6 +19,7 @@ import {
   StarMapScene,
   createScene,
   entranceFieldOpacity,
+  labelSide,
   haloColour,
   writeFigure,
 } from './star-map.scene';
@@ -38,6 +39,8 @@ function restScene(framing: Framing): StarMapScene {
     swingDir: 1,
     swingGain: 1,
     entrance: 1,
+    turnYaw: 0,
+    turnPitch: 0,
   });
   viewMatrix(pose, scene.view);
   projectionMatrix(framing, CLIP.near, CLIP.far, scene.proj);
@@ -55,6 +58,7 @@ function still(figure: Constellation = byRoute.home, overrides: Partial<FigureFr
     time: 0,
     drift: 0,
     sinceEntrance: Infinity,
+    emphasis: new Float64Array(8),
     ...overrides,
   } satisfies FigureFrame;
 }
@@ -135,12 +139,46 @@ describe('writeFigure', () => {
     expect(entranceFieldOpacity(ENTRANCE_MS)).toBe(1);
   });
 
+  it('lights the star under the mouse and the lines it holds, and nothing else', () => {
+    const scene = restScene(DESKTOP);
+    writeFigure(scene, still(), DESKTOP, DARK);
+    const core = [0, 6].map((i) => star(scene, i)[2]);
+    const line = [0, 5].map((slot) => link(scene, slot)[4]);
+
+    writeFigure(scene, still(byRoute.home, { emphasis: [1, 0, 0, 0, 0, 0, 0, 0] }), DESKTOP, DARK);
+    expect(star(scene, 0)[2]).toBeGreaterThan(core[0]);
+    expect(star(scene, 6)[2]).toBe(core[1]);
+    expect(link(scene, 0)[4]).toBeGreaterThan(line[0]);
+    expect(link(scene, 5)[4]).toBe(line[1]);
+  });
+
   it('drifts the stars only when drift is on', () => {
     const scene = restScene(DESKTOP);
     writeFigure(scene, still(byRoute.home, { time: 3 }), DESKTOP, DARK);
     const fixed = star(scene, 0)[0];
     writeFigure(scene, still(byRoute.home, { time: 3, drift: 1 }), DESKTOP, DARK);
     expect(star(scene, 0)[0]).not.toBeCloseTo(fixed, 1);
+  });
+});
+
+describe('labelSide', () => {
+  it('keeps every name off the other stars, in every figure', () => {
+    for (const [route, figure] of Object.entries(byRoute)) {
+      const scene = restScene(DESKTOP);
+      writeFigure(scene, still(figure), DESKTOP, DARK);
+      figure.stars.forEach(({ name }, i) => {
+        const side = labelSide(scene.stars, scene.links, i);
+        const [x, y] = star(scene, i);
+        const covered = figure.stars.filter((_, k) => {
+          const dx = (star(scene, k)[0] - x) * (side.left ? -1 : 1);
+          const dy = (star(scene, k)[1] - y) * (side.above ? -1 : 1);
+          return k !== i && dx > 8 && dx < 170 && dy > 8 && dy < 62;
+        });
+        expect(covered.map((s) => s.name))
+          .withContext(`${route}: ${name}`)
+          .toEqual([]);
+      });
+    }
   });
 });
 

@@ -20,6 +20,8 @@ export interface Star {
    * Only the WebGL star map uses it; the flat SVG ignores it.
    */
   depth: number;
+  /** The real distance itself; approximate for the supergiants. */
+  lightYears: number;
   /** Surface temperature in kelvin, from the spectral class; tints the WebGL halo. */
   temperature: number;
 }

@@ -7,6 +7,7 @@ import {
   Framing,
   PoseInput,
   RIG,
+  TURN,
   Vec3,
   budgetDpr,
   cameraPose,
@@ -22,6 +23,7 @@ import {
   projectionMatrix,
   sizeFactor,
   swingGainStep,
+  turnAngle,
   viewMatrix,
 } from './star-map.math';
 
@@ -41,6 +43,8 @@ const pose = (input: Partial<PoseInput> = {}): CameraPose =>
     swingDir: 1,
     swingGain: 1,
     entrance: 1,
+    turnYaw: 0,
+    turnPitch: 0,
     ...input,
   });
 
@@ -146,8 +150,36 @@ describe('cameraPose', () => {
     expect(p.yawPointer * DEG).toBeCloseTo(4, 6);
   });
 
+  it('hands the camera back from the visitor as a morph swings it', () => {
+    const turn = { turnYaw: TURN.yawMax, turnPitch: TURN.pitchMax };
+    expect(pose(turn).yawSwing).toBeCloseTo(TURN.yawMax, 10);
+    expect(pose({ ...turn, frac: 0.5 }).yawSwing * DEG).toBeCloseTo(15, 6);
+  });
+
+  it('never turns the field further than a swing already does, so its edge stays hidden', () => {
+    for (let frac = 0; frac <= 1; frac += 0.05) {
+      for (const side of [1, -1]) {
+        const p = pose({
+          frac,
+          turnYaw: side * TURN.yawMax * TURN.fieldYaw,
+          turnPitch: side * TURN.pitchMax * TURN.fieldPitch,
+        });
+        expect(Math.abs(p.yawSwing * DEG)).toBeLessThanOrEqual(RIG.swingYawDeg + 1e-9);
+        expect(Math.abs(p.pitchSwing * DEG)).toBeLessThanOrEqual(RIG.swingPitchDeg + 1e-9);
+      }
+    }
+  });
+
   it('has a swing side for every destination', () => {
     expect(RIG.swingDir.length).toBe(DESTINATIONS.length);
+  });
+});
+
+describe('turnAngle', () => {
+  it('follows a small drag one to one and never reaches past its limit', () => {
+    expect(turnAngle(0.05, TURN.yawMax)).toBeCloseTo(0.05, 3);
+    expect(turnAngle(100, TURN.yawMax)).toBeLessThanOrEqual(TURN.yawMax);
+    expect(turnAngle(-0.5, TURN.yawMax)).toBeCloseTo(-turnAngle(0.5, TURN.yawMax), 10);
   });
 });
 

@@ -18,6 +18,10 @@ const glFloat = (n: number) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
  * The background field as points. Positions arrive in screen-relative units
  * (see fieldPoints) and are rebuilt at each star's rest distance, so the field
  * fills any aspect ratio. Fog fades the far stars toward FIELD.fogFloor.
+ *
+ * Around the cursor the stars part and brighten, as light bends around a mass,
+ * and the faint ones (stored with a negative brightness) come into view. It is
+ * done here, after projection, so it costs the CPU one uniform.
  */
 export const FIELD_VERTEX = /* glsl */ `
 precision highp float;
@@ -30,14 +34,31 @@ uniform float uF;
 uniform float uDpr;
 uniform vec2 uSize;
 uniform vec2 uFog;
+uniform vec2 uResolution;
+uniform vec3 uBend;
 varying float vA;
+varying float vShow;
 
 void main() {
   float d = uF - position.z;
   vec4 world = vec4(position.x * uTanHalf.x * d, position.y * uTanHalf.y * d, position.z, 1.0);
   gl_Position = uProj * uView * world;
-  gl_PointSize = mix(uSize.x, uSize.y, bright) * uDpr;
-  vA = bright * mix(${glFloat(FIELD.fogFloor)}, 1.0, 1.0 - smoothstep(uFog.x, uFog.y, d));
+  vec2 ndc = gl_Position.xy / gl_Position.w;
+  vec2 away = vec2(ndc.x + 1.0, 1.0 - ndc.y) * 0.5 * uResolution - uBend.xy;
+  float reach = length(away);
+  float pull = uBend.z * exp(-reach * reach / ${glFloat(2 * FIELD.bendRadius ** 2)});
+  vec2 push = away / (reach + 24.0) * pull * ${glFloat(FIELD.bendPush)};
+  gl_Position.xy += vec2(push.x, -push.y) * 2.0 / uResolution * gl_Position.w;
+  float faint = bright < 0.0 ? 1.0 : 0.0;
+  float own = abs(bright);
+  float lit = min(1.0, own + ${glFloat(FIELD.bendLight)} * pull);
+  gl_PointSize = mix(uSize.x, uSize.y, lit) * (1.0 + 0.35 * pull) * uDpr;
+  vA = lit * mix(${glFloat(FIELD.fogFloor)}, 1.0, 1.0 - smoothstep(uFog.x, uFog.y, d));
+  vShow = mix(1.0, pull, faint);
+  // Off the clip volume, so a hidden star costs no fragments.
+  if (vShow < 0.01) {
+    gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
+  }
 }
 `;
 
@@ -47,10 +68,11 @@ uniform vec3 uColor;
 uniform vec2 uAlpha;
 uniform float uOpacity;
 varying float vA;
+varying float vShow;
 
 void main() {
   float r = length(gl_PointCoord * 2.0 - 1.0);
-  float a = (1.0 - smoothstep(0.35, 1.0, r)) * mix(uAlpha.x, uAlpha.y, vA) * uOpacity;
+  float a = (1.0 - smoothstep(0.35, 1.0, r)) * mix(uAlpha.x, uAlpha.y, vA) * uOpacity * vShow;
   gl_FragColor = vec4(uColor * a, a);
 }
 `;

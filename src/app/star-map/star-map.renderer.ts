@@ -24,8 +24,11 @@ export interface StarMapRenderer {
   /** Reallocate the drawing buffer for a canvas `cssW`×`cssH` CSS px at `dpr`. */
   resize(cssW: number, cssH: number, dpr: number): void;
   setPalette(palette: StarMapPalette): void;
-  /** How many of the field's stars to draw, up to the `maxField` it was built with. */
-  setFieldCount(count: number): void;
+  /**
+   * How many of the field's stars to draw, up to the `maxField` it was built
+   * with, and how many of the FIELD.faint ones that show around the cursor.
+   */
+  setFieldCount(count: number, faint: number): void;
   draw(scene: StarMapScene): void;
   /** Called once if the GPU drops the context; the renderer does not try to restore it. */
   onContextLost(callback: () => void): void;
@@ -141,8 +144,15 @@ class OglStarMapRenderer implements StarMapRenderer {
       depthWrite: false,
     } as const;
 
-    // Field: one static interleaved buffer of (u, v, z, brightness).
-    const points = fieldPoints(seed, maxField);
+    // Field: one static interleaved buffer of (u, v, z, brightness). The faint
+    // stars come first, marked by a negative brightness, so one draw range
+    // around the boundary covers any number of each.
+    const points = new Float32Array((FIELD.faint + maxField) * 4);
+    points.set(fieldPoints(FIELD.faintSeed, FIELD.faint));
+    for (let i = 3; i < FIELD.faint * 4; i += 4) {
+      points[i] = -Math.max(points[i], 1e-3);
+    }
+    points.set(fieldPoints(seed, maxField), FIELD.faint * 4);
     this.fieldGeometry = new Geometry(gl, {
       position: { data: points, size: 3, stride: 16, offset: 0 },
     });
@@ -152,7 +162,7 @@ class OglStarMapRenderer implements StarMapRenderer {
       size: 1,
       stride: 16,
       offset: 12,
-      count: maxField,
+      count: FIELD.faint + maxField,
     });
     this.fieldProgram = new Program(gl, {
       vertex: FIELD_VERTEX,
@@ -166,6 +176,8 @@ class OglStarMapRenderer implements StarMapRenderer {
         uDpr: { value: 1 },
         uSize: { value: [...FIELD.size] },
         uFog: { value: [...FIELD.fog] },
+        uResolution: { value: [1, 1] },
+        uBend: { value: new Float32Array(3) },
         uAlpha: { value: [0, 0] },
         uColor: { value: [1, 1, 1] },
         uOpacity: { value: 0 },
@@ -250,6 +262,7 @@ class OglStarMapRenderer implements StarMapRenderer {
     this.renderer.width = width;
     this.renderer.height = height;
     const resolution = [Math.max(1, cssW), Math.max(1, cssH)];
+    this.fieldProgram.uniforms['uResolution'].value = resolution;
     this.fieldProgram.uniforms['uDpr'].value = dpr;
     this.linkProgram.uniforms['uResolution'].value = resolution;
     this.linkProgram.uniforms['uDpr'].value = dpr;
@@ -264,8 +277,10 @@ class OglStarMapRenderer implements StarMapRenderer {
     this.starProgram.uniforms['uCore'].value = unit(palette.core);
   }
 
-  setFieldCount(count: number): void {
-    this.fieldGeometry.setDrawRange(0, Math.max(0, Math.min(this.maxField, Math.round(count))));
+  setFieldCount(count: number, faint: number): void {
+    const shown = Math.max(0, Math.min(this.maxField, Math.round(count)));
+    const hidden = Math.max(0, Math.min(FIELD.faint, Math.round(faint)));
+    this.fieldGeometry.setDrawRange(FIELD.faint - hidden, hidden + shown);
   }
 
   draw(scene: StarMapScene): void {
@@ -273,7 +288,8 @@ class OglStarMapRenderer implements StarMapRenderer {
       return;
     }
     const field = this.fieldProgram.uniforms;
-    field['uView'].value = scene.view;
+    field['uView'].value = scene.fieldView;
+    field['uBend'].value = scene.bend;
     field['uProj'].value = scene.proj;
     field['uTanHalf'].value = scene.fieldExtent;
     field['uOpacity'].value = scene.fieldOpacity;

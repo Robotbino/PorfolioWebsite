@@ -4,6 +4,13 @@ renderer's canvas is mounted into the stage from code. Without WebGL, the SVG
 constellation renders in its place. -->
 <div class="framing" #framing aria-hidden="true"></div>
 <div class="stage" #stage aria-hidden="true"></div>
+<!-- Names the star under the mouse. Decorative, like the map it annotates. -->
+<div class="label" #label aria-hidden="true">
+  <span class="label-text">
+    <span class="label-name" #labelName></span>
+    <span class="label-distance" #labelDistance></span>
+  </span>
+</div>
 @if (mode() === 'svg') {
   <app-constellation [resume]="resumed()"></app-constellation>
 }

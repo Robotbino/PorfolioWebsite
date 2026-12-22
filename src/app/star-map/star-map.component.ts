@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { ConstellationComponent } from '../constellation/constellation.component';
 import { interpolateConstellation } from '../constellation/constellation-morph';
-import { order } from '../constellation/constellation.figures';
+import { STAR_COUNT, order } from '../constellation/constellation.figures';
 import { MorphDriver } from '../constellation/morph-driver';
 import { FramePulseService } from '../core/frame-pulse.service';
 import { HeroParallaxService } from '../core/hero-parallax.service';
@@ -29,6 +29,7 @@ import {
   Framing,
   PoseInput,
   RIG,
+  TURN,
   budgetDpr,
   cameraPose,
   fieldExtent,
@@ -41,11 +42,14 @@ import {
 import {
   ENTRANCE_MS,
   FigureFrame,
+  STAR_STRIDE,
   createScene,
   entranceDollyProgress,
   entranceFieldOpacity,
+  labelSide,
   writeFigure,
 } from './star-map.scene';
+import { StarMapPointer } from './star-map.pointer';
 import { STAR_MAP_RENDERER, StarMapRenderer } from './star-map.renderer';
 
 /** Per-frame easing of the swing gain at 60Hz. */
@@ -61,6 +65,8 @@ const HOLD_GRACE_FRAMES = 2;
 /** Below these, nothing on screen moves by a visible amount between frames. */
 const SETTLED_TRANSIT = 1e-3;
 const SETTLED_POINTER = 1e-4;
+/** How close to a destination, in destinations, its stars can be named. */
+const NAMING_RANGE = 0.02;
 /** The frame-time check after the entrance: its length, and the median that counts as slow. */
 const GUARD_FRAMES = 120;
 const SLOW_FRAME_MS = 22;
@@ -81,8 +87,10 @@ const STILL_POINTER = { x: 0, y: 0, homeWeight: 0 } as const;
 /**
  * The star map: the site's constellation drawn in WebGL, with real depth, a
  * camera that steps aside during each morph and orbits gently with the
- * pointer, and a field of stars behind it. See
- * docs/adr/0014-star-map-in-webgl-and-one-camera.md.
+ * pointer, and a field of stars behind it. The visitor can turn the figure by
+ * dragging it and read a star's name by resting on it (StarMapPointer). See
+ * docs/adr/0014-star-map-in-webgl-and-one-camera.md and
+ * docs/adr/0018-star-map-by-hand.md.
  *
  * This component is the Angular shell around two pure parts: the morph and
  * camera math (star-map.math, star-map.scene) and the OGL renderer
@@ -116,6 +124,10 @@ export class StarMapComponent {
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
   private readonly framingBox = viewChild.required<ElementRef<HTMLElement>>('framing');
 
+  private readonly label = viewChild.required<ElementRef<HTMLElement>>('label');
+  private readonly labelName = viewChild.required<ElementRef<HTMLElement>>('labelName');
+  private readonly labelDistance = viewChild.required<ElementRef<HTMLElement>>('labelDistance');
+
   private renderer: StarMapRenderer | null = null;
   private palette: StarMapPalette = this.theme.starMapPalette();
   private readonly scene = createScene();
@@ -129,7 +141,12 @@ export class StarMapComponent {
     swingDir: 1,
     swingGain: 0,
     entrance: 0,
+    turnYaw: 0,
+    turnPitch: 0,
   };
+  private readonly hand = new StarMapPointer(this.framing, () => !this.motion.reducedMotion());
+  /** The star the label names: its figure's index × STAR_COUNT + its own, or -1. */
+  private labelled = -1;
   private readonly pose = cameraPose(this.poseInput);
   private readonly figure: FigureFrame = {
     stars: order[0].stars,
@@ -140,6 +157,7 @@ export class StarMapComponent {
     time: 0,
     drift: 0,
     sinceEntrance: 0,
+    emphasis: this.hand.emphasis,
   };
 
   private initFrame = 0;
@@ -152,6 +170,8 @@ export class StarMapComponent {
 
   /** Something other than the morph changed (resize, theme) and the next tick must draw. */
   private dirty = true;
+  /** The scene holds real star positions, so the pointer can be tested against them. */
+  private drawnOnce = false;
   /** Last figure drawn on the reduced-motion path; -1 when motion is allowed. */
   private stillFigure = -1;
   /** Time of the first frame, NaN before it; -Infinity once reduced motion skips the entrance. */
@@ -240,6 +260,7 @@ export class StarMapComponent {
     // needs change detection.
     window.addEventListener('resize', this.onResize, { passive: true });
     this.releaseTeleport = this.nav.onTeleport(this.onTeleport);
+    this.hand.attach();
     this.releaseTick = this.pulse.onTick(this.tick);
     this.setMode('webgl');
   }
@@ -253,6 +274,10 @@ export class StarMapComponent {
     const count = this.loop.cycleLength || order.length;
     const target = this.loop.position();
     const frame = this.driver.advance(target, count, reduce);
+
+    const resting = this.drawnOnce && Math.abs(frame.frac - Math.round(frame.frac)) < NAMING_RANGE;
+    this.hand.step(dt, this.scene.stars, resting, reduce);
+    this.placeLabel(frame.frac < 0.5 ? frame.fromIndex : frame.toIndex);
 
     // As in ConstellationComponent.renderAt: under reduced motion the frame is
     // a function of the snapped figure alone, so it is drawn only when that
@@ -304,6 +329,7 @@ export class StarMapComponent {
       !reduce &&
       !this.dirty &&
       sinceEntrance >= ENTRANCE_MS &&
+      !this.hand.moving &&
       frame.transit < SETTLED_TRANSIT &&
       Math.abs(pointer.x - this.drawnPointerX) < SETTLED_POINTER &&
       Math.abs(pointer.y - this.drawnPointerY) < SETTLED_POINTER;
@@ -324,7 +350,16 @@ export class StarMapComponent {
       input.swingDir = RIG.swingDir[frame.fromIndex % RIG.swingDir.length];
       input.swingGain = reduce ? 0 : this.swingGain;
       input.entrance = entranceDollyProgress(sinceEntrance);
+      input.turnYaw = this.hand.turnYaw;
+      input.turnPitch = this.hand.turnPitch;
       viewMatrix(cameraPose(input, this.pose), this.scene.view);
+      input.turnYaw *= TURN.fieldYaw;
+      input.turnPitch *= TURN.fieldPitch;
+      viewMatrix(cameraPose(input, this.pose), this.scene.fieldView);
+      const bend = this.hand.bend;
+      this.scene.bend[0] = bend.x;
+      this.scene.bend[1] = bend.y;
+      this.scene.bend[2] = bend.strength;
 
       const from = order[frame.fromIndex];
       const to = order[frame.toIndex];
@@ -351,6 +386,7 @@ export class StarMapComponent {
         return;
       }
       this.dirty = false;
+      this.drawnOnce = true;
     }
 
     // Reduced motion draws a handful of frames a session; its cadence says
@@ -359,6 +395,37 @@ export class StarMapComponent {
       this.watchFrameTime(dt);
     }
   };
+
+  /**
+   * Name the star under the mouse, beside it. The text is written when the star
+   * changes; while it stays, only the position follows the star's drift. An
+   * empty hover fades the label out with its last text still in it.
+   */
+  private placeLabel(figureIndex: number): void {
+    const star = this.hand.hovered;
+    const label = this.label().nativeElement;
+    if (star < 0) {
+      if (this.labelled >= 0) {
+        this.labelled = -1;
+        label.classList.remove('shown');
+      }
+      return;
+    }
+    const id = figureIndex * STAR_COUNT + star;
+    if (id !== this.labelled) {
+      this.labelled = id;
+      const { name, lightYears } = order[figureIndex].stars[star];
+      this.labelName().nativeElement.textContent = name;
+      this.labelDistance().nativeElement.textContent = `${lightYears.toLocaleString('en')} light-years`;
+      const side = labelSide(this.scene.stars, this.scene.links, star);
+      label.classList.toggle('left', side.left);
+      label.classList.toggle('above', side.above);
+      label.classList.add('shown');
+    }
+    const x = this.scene.stars[star * STAR_STRIDE];
+    const y = this.scene.stars[star * STAR_STRIDE + 1];
+    label.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  }
 
   /**
    * After the entrance, take the median frame time over GUARD_FRAMES frames.
@@ -435,8 +502,10 @@ export class StarMapComponent {
   private applyFieldCount(): void {
     const compact = this.motion.coarsePointer() || this.framing.canvasW <= COMPACT_MAX_WIDTH;
     const budget = compact ? FIELD.countCompact : FIELD.count;
+    const share = this.degraded ? 0.5 : 1;
     this.renderer?.setFieldCount(
-      Math.round(budget * this.palette.fieldCountFactor * (this.degraded ? 0.5 : 1)),
+      Math.round(budget * this.palette.fieldCountFactor * share),
+      compact ? 0 : Math.round(FIELD.faint * share),
     );
   }
 
@@ -462,6 +531,11 @@ export class StarMapComponent {
   }
 
   private stopWebgl(): void {
+    this.hand.detach();
+    if (this.labelled >= 0) {
+      this.labelled = -1;
+      this.label().nativeElement.classList.remove('shown');
+    }
     this.releaseTick?.();
     this.releaseTick = null;
     this.releaseTeleport?.();

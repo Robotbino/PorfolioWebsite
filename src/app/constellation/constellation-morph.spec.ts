@@ -10,7 +10,7 @@ function star(
   depth = 0,
   temperature = 5600,
 ): Star {
-  return { name, x, y, r, phx: 0, phy: 0, amp, depth, temperature };
+  return { name, x, y, r, phx: 0, phy: 0, amp, depth, lightYears: 100, temperature };
 }
 
 function constellation(name: string, stars: Star[]): Constellation {

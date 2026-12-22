@@ -263,6 +263,31 @@ describe('StarMapComponent', () => {
     });
   });
 
+  it('names the star under the mouse, and lets go of the name when the map falls back', () => {
+    const fixture = build();
+    starTick = ticks[0];
+    let drawn!: StarMapScene;
+    renderer.draw.and.callFake((scene: StarMapScene) => (drawn = scene));
+    runTicks(1);
+    document.body.dispatchEvent(
+      new PointerEvent('pointermove', {
+        bubbles: true,
+        pointerType: 'mouse',
+        clientX: drawn.stars[0],
+        clientY: drawn.stars[1],
+      }),
+    );
+    runTicks(1);
+
+    const label = host(fixture).querySelector('.label')!;
+    expect(label.classList).toContain('shown');
+    expect(label.textContent).toContain('Dubhe');
+    expect(label.textContent).toContain('123 light-years');
+
+    renderer.lose!();
+    expect(label.classList).not.toContain('shown');
+  });
+
   it('holds the camera face-on while a nav jump crosses several destinations', () => {
     build();
     starTick = ticks[0];

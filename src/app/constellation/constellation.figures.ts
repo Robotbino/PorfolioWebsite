@@ -22,13 +22,13 @@ export const AMP = [6, 5, 5, 6, 6, 6, 7, 7];
 export const PHX = [0.0, 0.8, 1.6, 2.4, 3.2, 4.0, 4.8, 5.6];
 export const PHY = [1.0, 2.2, 0.4, 1.7, 2.6, 0.9, 1.5, 3.0];
 
-/** A star's distance in light-years and its spectral class. */
-export type StarFact = readonly [ly: number, cls: SpectralClass];
+/** A star's name, its distance in light-years and its spectral class. */
+export type StarFact = readonly [name: string, ly: number, cls: SpectralClass];
 
 /**
  * Build a constellation from index-ordered coordinates + its own real links,
- * and each star's real distance and class (same index order) for its depth
- * and tint in the WebGL star map.
+ * and each star's name, real distance and class (same index order) for its
+ * label, depth and tint in the WebGL star map.
  */
 export function figure(
   name: string,
@@ -41,9 +41,9 @@ export function figure(
       `Constellation "${name}" has ${coords.length} stars but ${facts.length} star facts.`,
     );
   }
-  const depths = depthUnits(facts.map(([ly]) => ly));
+  const depths = depthUnits(facts.map(([, ly]) => ly));
   const stars: Star[] = coords.map(([x, y], i) => ({
-    name: `${name} ${i + 1}`,
+    name: facts[i][0],
     x,
     y,
     r: R[i],
@@ -51,7 +51,8 @@ export function figure(
     phy: PHY[i],
     amp: AMP[i],
     depth: depths[i],
-    temperature: SPECTRAL_TEMPERATURE[facts[i][1]],
+    lightYears: facts[i][1],
+    temperature: SPECTRAL_TEMPERATURE[facts[i][2]],
   }));
   return { name, stars, links };
 }
@@ -86,14 +87,14 @@ export const byRoute = {
       { a: 5, b: 6 },
     ],
     [
-      [123, 'K'], // Dubhe
-      [80, 'A'], // Merak
-      [84, 'A'], // Phecda
-      [81, 'A'], // Megrez
-      [83, 'A'], // Alioth
-      [78, 'A'], // Mizar
-      [104, 'B'], // Alkaid
-      [82, 'A'], // Alcor
+      ['Dubhe', 123, 'K'],
+      ['Merak', 80, 'A'],
+      ['Phecda', 84, 'A'],
+      ['Megrez', 81, 'A'],
+      ['Alioth', 83, 'A'],
+      ['Mizar', 78, 'A'],
+      ['Alkaid', 104, 'B'],
+      ['Alcor', 82, 'A'],
     ],
   ),
   // Orion — the hunter (Work).
@@ -120,14 +121,14 @@ export const byRoute = {
       { a: 5, b: 7 },
     ],
     [
-      [550, 'M'], // Betelgeuse
-      [250, 'B'], // Bellatrix
-      [1100, 'O'], // Meissa
-      [1260, 'O'], // Alnitak
-      [2000, 'B'], // Alnilam
-      [1200, 'O'], // Mintaka
-      [650, 'B'], // Saiph
-      [860, 'B'], // Rigel
+      ['Betelgeuse', 550, 'M'],
+      ['Bellatrix', 250, 'B'],
+      ['Meissa', 1100, 'O'],
+      ['Alnitak', 1260, 'O'],
+      ['Alnilam', 2000, 'B'],
+      ['Mintaka', 1200, 'O'],
+      ['Saiph', 650, 'B'],
+      ['Rigel', 860, 'B'],
     ],
   ),
   // Leo — the lion (About).
@@ -154,14 +155,14 @@ export const byRoute = {
       { a: 7, b: 0 },
     ],
     [
-      [79, 'B'], // Regulus
-      [1270, 'A'], // Eta
-      [130, 'K'], // Algieba
-      [274, 'F'], // Zeta
-      [133, 'K'], // Mu
-      [247, 'G'], // Epsilon
-      [58, 'A'], // Zosma
-      [36, 'A'], // Denebola
+      ['Regulus', 79, 'B'],
+      ['Eta Leonis', 1270, 'A'],
+      ['Algieba', 130, 'K'],
+      ['Zeta Leonis', 274, 'F'],
+      ['Mu Leonis', 133, 'K'],
+      ['Epsilon Leonis', 247, 'G'],
+      ['Zosma', 58, 'A'],
+      ['Denebola', 36, 'A'],
     ],
   ),
   // Corona Borealis / the Northern Crown — the laurel of achievement
@@ -188,14 +189,14 @@ export const byRoute = {
       { a: 6, b: 7 },
     ],
     [
-      [75, 'A'], // Alphecca
-      [114, 'F'], // Nusakan
-      [380, 'B'], // Theta
-      [230, 'G'], // Pi
-      [145, 'A'], // Gamma
-      [165, 'G'], // Delta
-      [230, 'K'], // Epsilon
-      [310, 'A'], // Iota
+      ['Alphecca', 75, 'A'],
+      ['Nusakan', 114, 'F'],
+      ['Theta Coronae Borealis', 380, 'B'],
+      ['Pi Coronae Borealis', 230, 'G'],
+      ['Gamma Coronae Borealis', 145, 'A'],
+      ['Delta Coronae Borealis', 165, 'G'],
+      ['Epsilon Coronae Borealis', 230, 'K'],
+      ['Iota Coronae Borealis', 310, 'A'],
     ],
   ),
   // Cygnus / the Northern Cross — the swan in flight (Contact).
@@ -221,14 +222,14 @@ export const byRoute = {
       { a: 6, b: 7 },
     ],
     [
-      [2600, 'A'], // Deneb
-      [1800, 'F'], // Sadr
-      [430, 'K'], // Albireo
-      [140, 'K'], // Eta
-      [72, 'K'], // Gienah
-      [143, 'G'], // Zeta
-      [165, 'B'], // Delta
-      [125, 'K'], // Kappa
+      ['Deneb', 2600, 'A'],
+      ['Sadr', 1800, 'F'],
+      ['Albireo', 430, 'K'],
+      ['Eta Cygni', 140, 'K'],
+      ['Gienah', 72, 'K'],
+      ['Zeta Cygni', 143, 'G'],
+      ['Delta Cygni', 165, 'B'],
+      ['Kappa Cygni', 125, 'K'],
     ],
   ),
 };

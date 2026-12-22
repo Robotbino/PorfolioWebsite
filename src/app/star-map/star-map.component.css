@@ -32,6 +32,71 @@
   pointer-events: none;
 }
 
+/* Placed on its star by a transform from the tick; the inner box holds the
+   offset and the fade, so neither fights the per-frame write. */
+.label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.label-text {
+  position: absolute;
+  top: var(--space-md);
+  left: var(--space-md);
+  display: grid;
+  white-space: nowrap;
+  opacity: 0;
+  translate: 0 -4px;
+  transition:
+    opacity 160ms var(--ease-out-quart),
+    translate 240ms var(--ease-out-quart);
+}
+
+.label.left .label-text {
+  left: auto;
+  right: var(--space-md);
+  text-align: right;
+}
+
+.label.above .label-text {
+  top: auto;
+  bottom: var(--space-md);
+}
+
+.label.shown .label-text {
+  opacity: 1;
+  translate: none;
+}
+
+/* The page's own background as a tight halo, so the name reads across a link
+   or the aurora without a box around it. */
+.label-name,
+.label-distance {
+  text-shadow:
+    0 0 6px rgb(var(--scrim-rgb)),
+    0 0 12px rgb(var(--scrim-rgb));
+}
+
+.label-name {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.label-distance {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .label-text {
+    translate: none;
+    transition: none;
+  }
+}
+
 @media (max-width: 900px) {
   .framing {
     width: clamp(220px, 56vw, 360px);

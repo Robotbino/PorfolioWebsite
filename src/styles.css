@@ -761,6 +761,19 @@ body.certs-spotlight-open .navigation-bar {
   pointer-events: none;
 }
 
+/* The star map sits behind the page and never receives the pointer itself, so
+   its grab cursor is set on the root (StarMapPointer) and inherited by whatever
+   empty layout is under the mouse. Links and controls keep their own. */
+html.star-map-grab {
+  cursor: grab;
+}
+
+html.star-map-grabbing,
+html.star-map-grabbing * {
+  cursor: grabbing;
+  user-select: none;
+}
+
 /* The spotlight scrim already darkens the whole viewport behind the nav, so the
    bar's own legibility scrim (site-nav.component.css) would only double-tint the
    corner. Drop it while a certificate is open. */

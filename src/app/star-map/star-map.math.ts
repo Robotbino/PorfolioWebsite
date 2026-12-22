@@ -59,6 +59,24 @@ export const RIG = {
   swingDir: [1, -1, 1, -1, 1] as readonly (1 | -1)[],
 } as const;
 
+/**
+ * Turning the constellation by hand. The figure turns up to the limits here;
+ * the field behind it turns by a small share, capped to what a morph's swing
+ * already uses, so its edge can never come into view.
+ */
+export const TURN = {
+  /** Radians the hand asks for by dragging the width of the figure's box. */
+  perBox: 140 * DEG,
+  yawMax: 70 * DEG,
+  pitchMax: 32 * DEG,
+  /** Fastest a flick can leave the figure turning, in radians a second. */
+  maxSpeed: 6,
+  /** Back to face-on in about a second, with one soft overshoot. */
+  spring: { k: 30, c: 7, eps: 0.0005 },
+  fieldYaw: RIG.swingYawDeg / 70,
+  fieldPitch: RIG.swingPitchDeg / 32,
+} as const;
+
 /** The background field, generated once in screen-relative units (see fieldPoints). */
 export const FIELD = {
   seed: 0x5eed,
@@ -78,6 +96,17 @@ export const FIELD = {
    * once on a desktop (some 190); the rest is the margin the camera turns into.
    */
   count: 780,
+  /** Around the cursor: how far the bend reaches, how far it pushes (CSS px), and the light it adds. */
+  bendRadius: 130,
+  bendPush: 30,
+  bendLight: 0.75,
+  /**
+   * Fainter stars that only show around the cursor, as a telescope resolves
+   * more of the sky than the eye. About 60 are in view at a time. A touch
+   * screen has no cursor, so it never draws them.
+   */
+  faint: 2000,
+  faintSeed: 0xfa17,
   /** Phones and narrow windows: about 35 on screen, the margin is wider. */
   countCompact: 360,
 } as const;
@@ -189,6 +218,9 @@ export interface PoseInput {
   swingGain: number;
   /** Entrance progress, 0…1. */
   entrance: number;
+  /** The visitor's own turn, in radians (see TURN). */
+  turnYaw: number;
+  turnPitch: number;
 }
 
 /**
@@ -222,8 +254,10 @@ export function cameraPose(
 ): CameraPose {
   const swing = swingCurve(input.frac) * input.swingGain;
   const strength = RIG.pointerFloor + (1 - RIG.pointerFloor) * input.homeWeight;
-  out.yawSwing = input.swingDir * RIG.swingYawDeg * DEG * swing;
-  out.pitchSwing = RIG.swingPitchDeg * DEG * swing;
+  // The visitor's turn gives way to the swing, so the two never add up past
+  // the larger of them, and scrolling away always hands the camera back.
+  out.yawSwing = input.swingDir * RIG.swingYawDeg * DEG * swing + input.turnYaw * (1 - swing);
+  out.pitchSwing = RIG.swingPitchDeg * DEG * swing + input.turnPitch * (1 - swing);
   out.yawPointer = RIG.pointerYawDeg * DEG * input.pointerX * strength;
   // Pointer down moves the camera down, so the figure follows the pointer down.
   out.pitchPointer = -RIG.pointerPitchDeg * DEG * input.pointerY * strength;
@@ -426,6 +460,14 @@ export function swingGainStep(
   }
   const eased = easeToward(gain, 0, k);
   return curve > 0 ? Math.min(eased, lastSwing / curve) : eased;
+}
+
+/**
+ * The angle a drag of `raw` radians reaches: one to one at first, then
+ * stiffening toward `max` without ever hitting a stop.
+ */
+export function turnAngle(raw: number, max: number): number {
+  return max * Math.tanh(raw / max);
 }
 
 /** Fast out, long settle: the CSS --ease-out-expo, as a function of 0…1. */

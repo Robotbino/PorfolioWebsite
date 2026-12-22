@@ -75,7 +75,7 @@ describe('constellation figures', () => {
           [10, 10],
         ],
         [{ a: 0, b: 1 }],
-        [[100, 'A']],
+        [['Lone', 100, 'A']],
       ),
     ).toThrowError(/2 stars but 1 star facts/);
   });

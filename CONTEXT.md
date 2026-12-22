@@ -77,14 +77,16 @@ A **real** astronomical figure, one per _Destination_ — Ursa Major (Home), Ori
 cross-fade through the dim point of each transition. Authored in the `Star`/`Link` data format in
 `constellation.figures.ts`, with each star's real distance and spectral class: drawn in WebGL, every
 star sits on its sight line at a depth taken from its real distance (log-scaled and clamped), so the figure is exact from the resting
-camera and comes apart in depth when the camera moves. The SVG drawing is the fallback.
+camera and comes apart in depth when the camera moves. A visitor can drag it to turn it, and rest on a star to
+read its name and distance. The SVG drawing is the fallback.
 (Bespoke, meaning-evoking figures were the original plan; ADR-0003 replaced them with real ones —
 see [ADR-0003](adr/0003-looping-scroll-real-constellations.md) and
 [ADR-0014](adr/0014-star-map-in-webgl-and-one-camera.md).)
 
 **Star field**:
 The faint background stars of the WebGL star map, spread in depth behind the constellations. They
-never twinkle; they only move when the camera does (pointer, or _Travel_).
+never twinkle; they move when the camera does (pointer, or _Travel_), and around the cursor, where
+they part and fainter ones come into view. See [ADR-0018](adr/0018-star-map-by-hand.md).
 _Avoid_: "particles" (they are a place, not an effect)
 
 **Camera**:
